@@ -1,0 +1,20 @@
+# Core
+openai>=1.40
+python-dotenv>=1.0
+truststore>=0.9    # use the OS certificate store for HTTPS
+certifi
+
+# RAG (used from Phase 2 on)
+llama-index>=0.11
+llama-index-vector-stores-chroma
+onnxruntime        # runs the embedding model (no PyTorch needed)
+tokenizers
+huggingface_hub
+chromadb>=0.5
+pypdf>=4.0
+
+# UI (Phase 5)
+streamlit>=1.37
+
+# Dev
+pytest>=8.0
