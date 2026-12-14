@@ -1,233 +1,225 @@
-# Trier Study Assistant — German RAG Assistant
+# 🎓 Trier Study Assistant — a German RAG assistant
 
 A retrieval-augmented generation (RAG) assistant that answers questions about
-Universität Trier's exam regulations in German or English, and cites the exact
-document, page and § section every answer comes from.
+Universität Trier's exam regulations **in German or English**, cites the exact
+**document, § section and page** for every answer, and **refuses** when the
+regulations don't cover a question. It runs fully locally: free, offline after
+setup, and no data leaves the machine.
 
-> **Status:** Phases 0–3 done and tested on real data (setup, documents, chunking, vector search).
-> Next up: Phase 4, answer generation with citations.
+![tests](https://github.com/JanakDobariya/german-rag-assistant/actions/workflows/tests.yml/badge.svg)
+
+> **Example (real output, qwen2.5:3b on a laptop)**
+> **Q:** *Wie lange ist die Bearbeitungszeit der Masterarbeit?*
+> **A:** Die Bearbeitungszeit der Masterarbeit beträgt unter Berücksichtigung der Arbeit für parallel laufende Module sechs Monate [1].
+> **[1]** APO Master (2025), § 15, p. 14
 
 ---
 
-## Why this project
-Large language models are good at language but unreliable on specific, local
-rules: ask a general chatbot how often you may retake an exam at Universität Trier
-and it will often guess. This project grounds every answer in the official
-regulations, says "I don't know" when the documents don't cover a question, and
-measures answer quality with a proper evaluation set instead of just eyeballing it.
-
-It is also a practical exercise in the skills behind real-world AI assistants:
-document processing, multilingual embeddings, vector search, prompt design,
-hallucination control and evaluation.
+## Highlights
+- **Grounded answers with citations.** The model may only use the retrieved passages and
+  cites them as `[1]`, `[2]`. Citations point to the document, § and page.
+- **Refuses instead of guessing.** Questions outside the regulations (e.g. cafeteria
+  prices) get "Dazu finde ich … keine Antwort". Answers that cite nothing are flagged.
+- **Cross-lingual search.** An English question finds the right German paragraph
+  (multilingual-e5 embeddings).
+- **Measured, not eyeballed.** 28-question evaluation set with retrieval and answer
+  metrics. See [Evaluation](#-evaluation).
+- **100 % local and free.** ONNX Runtime embeddings, ChromaDB, Ollama (`qwen2.5:3b`).
+  OpenAI is supported as an alternative.
+- **Chat UI** in Streamlit with expandable source passages and a degree filter.
+- **Small-talk router.** Greetings and questions about the assistant ("Wer bist du?",
+  "What can you answer?") get an instant reply with the model name and covered documents,
+  instead of a refusal from the document search.
 
 ---
 
 ## How it works
 
 ```
- PDFs ──► load page by page ──► clean ──► chunk (+ page, § section) ──► embed ──► ChromaDB
-                                                                                    │
- Question ──► embed as query ──► top-k similar chunks ◄─────────────────────────────┘
-                                         │
-                                         ▼
-                        LLM writes answer from chunks only  ──►  answer + citations
-                                   (Phase 4, coming next)
+ PDFs ─► load page by page ─► clean ─► chunk (+ page, § section) ─► embed (e5, ONNX) ─► ChromaDB
+                                                                                           │
+ Question ─► detect language + degree ─► embed as query ─► top-k passages ◄────────────────┘
+                                                                   │
+                                     numbered context + strict rules
+                                                                   ▼
+                                     LLM (Ollama / OpenAI) ─► answer [1][2] + sources
+                                                                   │
+                                     citation check: invalid / missing citations are flagged
 ```
 
----
-
-## What has been built so far
-
-### ✅ Phase 0 — Project setup
-- Clean repo structure (`src/`, `data/`, `tests/`, `notebooks/`).
-- `setup.bat` for one-click setup on Windows (virtual environment, packages, `.env`).
-- `src/config.py` loads settings from `.env`. One code path supports both
-  **OpenAI** and **Ollama** (free and local), because Ollama offers an
-  OpenAI-compatible API.
-- `src/hello_llm.py`: a sanity check that sends one German question to the LLM.
-
-### ✅ Phase 1 — Source documents
-`src/download_docs.py` downloads the official PDFs into `data/raw/` and logs the
-title, URL and download date of each one in `data/sources.csv`:
-
-| Document | Source |
-|---|---|
-| Allgemeine Prüfungsordnung für die Masterstudiengänge (reading version, as of 01.08.2025) | uni-trier.de |
-| Fachprüfungsordnung Master Informatik (1-Fach), 2020 | uni-trier.de |
-| Allgemeine Prüfungsordnung für die Bachelorstudiengänge | uni-trier.de |
-
-*Lesson learned:* Python on Windows often fails HTTPS downloads with
-`CERTIFICATE_VERIFY_FAILED`. The script uses `truststore` (the Windows certificate
-store) and falls back to `certifi`. Certificate checks stay switched on.
-
-*Lesson learned:* PyTorch failed to load on Windows (`WinError 126`, missing DLL
-dependencies). Instead of depending on system libraries, the embedding model now runs
-through ONNX Runtime, which ChromaDB already needs, so there is one fewer heavy
-dependency and the setup is easier to reproduce.
-
-*Lesson learned:* ONNX Runtime then failed in the same way (`DLL load failed`). The
-real cause was the missing **Microsoft Visual C++ Redistributable (x64)**, which
-PyTorch and ONNX Runtime both need on Windows. Installing it fixed the problem.
-
-### ✅ Phase 2 — Loading, cleaning and chunking
-`src/ingest.py` turns PDFs into searchable chunks:
-1. **Load** each PDF page by page with `pypdf`, so every chunk knows its page.
-2. **Clean:** remove headers and footers that repeat at the top or bottom of most
-   pages (e.g. "Nr. 71 / Seite 24 VERKÜNDUNGSBLATT …"), rejoin words hyphenated
-   across line breaks (`Prüfungs-\nanspruch` → `Prüfungsanspruch`) and normalise
-   whitespace.
-3. **Track sections:** remember the latest `§ n` heading (also across page breaks),
-   so answers can cite "§ 4, page 3".
-4. **Chunk** into windows of about 300 words with 50 words of overlap. Chunks stop at
-   page boundaries so each one maps to a single page.
-
-**Result:** 3 PDFs → **101 chunks** (min 75, avg 237, max 300 words), saved as JSON
-lines in `data/processed/chunks.jsonl`. A manual check of sample chunks showed clean
-text with correct section tags.
-
-### ✅ Phase 3 — Embeddings and vector search
-`src/vector_store.py`:
-- Embeds chunks locally with **`intfloat/multilingual-e5-base`**: free, offline
-  after a one-time download of about 1 GB, and German and English share one vector
-  space, so an English question can find a German passage.
-- Runs the model through **ONNX Runtime** (`src/embeddings.py`) instead of PyTorch:
-  tokenize → run the ONNX model → mean pooling over real (non-padding) tokens →
-  normalise. Same vectors as sentence-transformers, a much lighter dependency.
-- Adds the `passage:` / `query:` prefixes that e5 models expect.
-- Normalises vectors, so the score shown is cosine similarity (1.0 = same meaning).
-- Stores vectors, text and metadata (file, page, sections) in a persistent
-  **ChromaDB** database at `data/processed/chroma_db`. Rebuilding starts from a clean
-  collection, so no stale chunks are left behind.
-- Command-line search to inspect the top-k chunks for any question, plus a `demo`
-  command and `run_phase3.bat` that run preset German and English questions.
-
-**First results** (top-3 retrieval, 101 chunks):
-
-| Question | Best hit | Verdict |
+| Step | File | What it does |
 |---|---|---|
-| Wie lange ist die Bearbeitungszeit der Masterarbeit? | APO Master, p. 14, § 15 *Masterarbeit* (0.89) | ✅ right section |
-| Can credits from another university be recognized? *(English)* | APO Master, p. 7, § 9 *Anerkennung* (0.79) | ✅ cross-lingual works |
-| How is the final grade calculated? *(English)* | APO Master, p. 16, § 16 grade scale (rank 2, 0.79) | ✅ found, not first |
-| Wie oft darf ich eine Prüfung wiederholen? | retake-related passages in § 13 / § 16 (0.86) | ⚠️ related, but no chunk states the number of retakes directly |
-
-Observations for Phase 4 and Phase 6:
-- Bachelor and Master rules are mixed in the results, so the assistant needs to know
-  (or ask) which degree the user means, e.g. via a metadata filter on `file_name`.
-- e5 similarity scores sit close together (about 0.78–0.89), so a fixed score cut-off
-  for "no answer found" won't be reliable. The LLM prompt has to handle refusals.
-
-### 🧪 Tests
-`pytest` covers config handling, chunk overlap, header removal, hyphenation repair,
-section tracking across pages, e5 prefixes and the distance-to-similarity conversion.
+| Download | `src/download_docs.py` | Fetches the official PDFs and logs them in `data/sources.csv` |
+| Ingest | `src/ingest.py` | Page-wise text, header/footer removal, hyphenation repair, § tracking, 300-word chunks with 50-word overlap |
+| Embed | `src/embeddings.py` | `multilingual-e5-base` via ONNX Runtime: mean pooling + normalisation, no PyTorch |
+| Store / search | `src/vector_store.py` | Persistent ChromaDB, cosine similarity, degree filter |
+| Answer | `src/rag.py`, `src/llm.py` | Prompt with numbered passages, language-matched answers, citation validation |
+| UI | `app.py` | Streamlit chat with sources, settings and examples |
+| Evaluate | `src/evaluate.py` | Hit@k, MRR, answer correctness, citation accuracy, refusal rate |
 
 ---
 
-## Roadmap — what comes next
+## 🚀 Quick start (Windows)
 
-### Phase 4 — Answer generation with citations
-- Retrieve the top-k chunks → build a prompt that says "answer only from this
-  context, cite file, page and §, and say so if the answer isn't there" → LLM →
-  answer plus a source list.
-- Answer in the language of the question (German or English).
-- Test questions the documents *don't* answer and make sure the bot refuses
-  instead of hallucinating.
+**Prerequisites:** Python 3.10+,
+[Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+and [Ollama](https://ollama.com).
 
-### Phase 5 — User interface
-- Streamlit chat app: question box, answer, and expandable source snippets.
-- Optional FastAPI endpoint (`/ask`) so other systems can call the assistant.
+```powershell
+git clone https://github.com/JanakDobariya/german-rag-assistant.git
+cd german-rag-assistant
+setup.bat                                  # venv + packages + .env
+ollama pull qwen2.5:3b                     # local LLM (~2 GB)
+```
+In `.env` set `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen2.5:3b`, then:
+```powershell
+.venv\Scripts\python.exe -m src.download_docs     # 1. get the regulations
+rebuild_index.bat                                 # 2. chunk + embed + quick retrieval check
+run_app.bat                                       # 3. chat at http://localhost:8501
+```
 
-### Phase 6 — Evaluation (the part most student RAG projects skip)
-- A test set of 30–50 questions with expected answers and sources, including
-  trick questions that have no answer in the documents.
-- Metrics: retrieval hit rate@k, answer correctness and faithfulness (RAGAS or
-  LLM-as-judge), and refusal rate on unanswerable questions.
-- Experiments with a results table: chunk size (150 / 300 / 500 words),
-  embedding model (e5-small vs e5-base vs OpenAI), top-k, and reranking.
+| Script | Purpose |
+|---|---|
+| `run_app.bat` | Start the chat app in your browser |
+| `rebuild_index.bat` | Re-chunk the PDFs, rebuild the vector store, run the retrieval evaluation |
+| `run_evaluation.bat` | Full evaluation with the LLM (about 1 hour on a laptop CPU) |
+| `run_quick_eval.bat` | 6-question answer check (~10 min), for prompt changes |
+| `run_phase3.bat` / `run_phase4.bat` | Command-line demos of search and answering |
+| `publish_to_github.bat` | Commit and push all changes, and install the CI workflow |
 
-### Phase 7 — Polish and publish
-- Dockerfile / Docker Compose for one-command setup.
-- Demo GIF, architecture diagram and evaluation results in this README.
-- More unit tests and a GitHub Actions workflow that runs them.
+### Command line
+```
+python -m src.rag ask "Can I write my master thesis in English?"
+python -m src.rag ask "Wie oft kann man wiederholen?" --degree bachelor
+python -m src.vector_store search "Anerkennung von Leistungen"
+python -m src.evaluate retrieval --k 1 3 5 8
+pytest
+```
 
-### Further ideas
-- **Better table handling:** PDF tables are currently flattened into running text
-  (see limitations). Try `pdfplumber` or layout-aware parsing.
-- **More documents:** module handbooks, FAQ pages, other degree programmes.
-- **Hybrid search:** combine vector search with BM25 keyword search, which helps
-  with exact terms like "§ 16" or "Freiversuch".
-- **Fully local mode:** run the LLM through Ollama as well, so no data leaves the
-  machine (relevant for GDPR-sensitive organisations).
-- **Follow-up projects:** a customer-service agent with tool calling, and a voice
-  bot (Whisper → LLM → text-to-speech).
+### Docker (alternative)
+```
+docker compose up --build
+docker compose exec ollama ollama pull qwen2.5:3b
+```
+Then open http://localhost:8501. The first start downloads the PDFs and builds the
+index inside a volume. *The Docker setup is written but not yet tested.*
 
 ---
 
-## Known limitations
-- **Tables** are flattened into text, so cell values can end up mid-sentence.
-- **Chunks never span pages.** That makes citations clean, but a rule that
-  continues onto the next page is split across two chunks (overlap only works
-  within a page).
-- **Section detection** relies on the `§ n` pattern. Annexes (Anlagen) without §
-  headings get no section tag.
-- **Regulations change.** The assistant only knows the downloaded versions. Always
-  check the official source for binding information.
+## 📊 Evaluation
+
+`eval/questions.json` holds **24 answerable questions** (German and English, Master and
+Bachelor) and **4 unanswerable ones**. Instead of hard-coding chunk IDs, each question
+stores an *evidence* pattern: a phrase that only appears in the passage containing the
+answer (e.g. `bis zu zweimal wiederholt`). So the ground truth stays valid when the
+chunking changes. Every pattern was checked against the real documents.
+
+### Retrieval (multilingual-e5-base, 101 chunks)
+
+| top-k | Hit@k | MRR |
+|---|---|---|
+| 1 | 67 % | 0.67 |
+| 3 | **96 %** | 0.79 |
+| 5 | 96 % | 0.79 |
+| 8 | 96 % | 0.79 |
+
+The right passage is in the top 3 for 23 of 24 questions. The one miss is the
+composition of the Informatik examination board: that rule sits in a short chunk of
+the FPO that covers §§ 1–5 at once, so its embedding is diluted.
+
+### Answers (qwen2.5:3b, top-5 passages)
+
+| Metric | Broken prompt (v1) | **Final prompt** |
+|---|---|---|
+| Answer contains the expected fact | 12 % | **79 %** |
+| Answer cites a passage | 88 % | 79 % |
+| A cited passage is the right one | 71 % | 62 % |
+| Wrongly refused (answer was in the documents) | 0 % | 17 % |
+| Unanswerable questions correctly refused | 100 % | **100 %** |
+| Average time per answer (laptop CPU) | 86 s | 85 s |
+
+**What this shows.** With a reliable prompt, a 3-billion-parameter model on a laptop
+answers about four out of five questions correctly. It refused every question outside
+the regulations (cafeteria prices, semester fee, library hours, visas) and never made
+up an answer. Its typical failure is being *too cautious*: in 4 of 24 cases it refused
+although the passage was retrieved (17 %). Mixed-language cases are hardest (English
+question, German passage). One answer was wrong in substance ("nur einmal" instead
+of "bis zu zweimal"), which is why the UI always shows the cited passage. The
+"cited the right passage" score is a strict lower bound: it only counts the single
+passage that holds the evidence phrase, although overlapping chunks often contain
+the same rule.
+
+**Caveat on the metric.** "Answer correct" checks for expected keywords (e.g.
+"sechs Monate", "twice"). That is cheap and reproducible, but it can miss
+paraphrases and occasionally count a vague answer as correct. An LLM-as-judge
+comparison is listed under next steps.
+
+Full per-question results: [`eval/results.md`](eval/results.md).
+
+---
+
+## 🔧 Engineering decisions and lessons learned
+
+| Problem | Decision |
+|---|---|
+| `CERTIFICATE_VERIFY_FAILED` when downloading on Windows | `truststore` uses the Windows certificate store. Verification stays on. |
+| PyTorch would not load (`WinError 126`) | Run the embedding model with **ONNX Runtime** instead: same vectors, far lighter. Root cause turned out to be the missing Visual C++ Redistributable, which ONNX Runtime also needs. |
+| Ollama's OpenAI endpoint can't set the context window, so long German prompts were at risk of being cut | Call Ollama's native `/api/chat` with `num_ctx = 8192` |
+| Wrong § tags: cross-references like "§ 16 Abs. 2 gilt entsprechend" starting a PDF line were read as new headings | Heading regex now rejects `Abs.`, `Satz`, `Nr.`, `HochSchG` …. The Bachelor thesis chunk moved from a wrong § 16 to the correct § 15. Covered by tests. |
+| Bachelor and Master rules got mixed in results | Degree detection from the question plus a sidebar filter. Over-fetch, then filter by document. |
+| The small model answered vaguely ("…wenn die Wiederholungsmöglichkeiten ausgeschöpft sind") | Prompt rule: the first sentence must answer directly (number, time limit, yes/no) |
+| The small model cited `[16]` (a § number) instead of a passage number | Prompt states the valid range. Code drops invalid citations and flags uncited answers in the UI. |
+| **Prompt regression caught by the evaluation.** Adding example answers and a final "cite only 1–N" line made the 3B model reply with just `[1]`, or copy the example sentence word for word. Answer accuracy fell to 12 %. | No example answers in the prompt. The prompt now *ends* with "Answer in German, in complete sentences, with citations:". Replies without text are retried once, and bracketed refusals are normalised. Full re-run: **79 %** correct, 100 % correct refusals. |
+| e5 similarity scores sit close together (≈ 0.78–0.89) | No score cut-off for "not found". The LLM prompt handles refusals, and the evaluation measures them. |
+
+---
+
+## ⚠️ Known limitations
+- **Small local model.** `qwen2.5:3b` runs on a laptop CPU (about 1.5 min per answer).
+  It gets ~79 % of test questions right but is sometimes over-cautious (17 % wrongful
+  refusals) and occasionally misreads a rule. Always check the cited passage. Switching `.env` to a larger Ollama model or OpenAI
+  needs no code changes.
+- **Tables** in the PDFs are flattened into running text.
+- **Chunks never span pages.** Citations are exact, but a rule continuing onto the next
+  page is split.
+- **Only three documents** (general Master and Bachelor regulations, FPO M.Sc.
+  Informatik). Module handbooks and other programmes are not included yet.
+- **Regulations change.** Always check the official, current version.
+
+## 🗺️ Next steps
+- Reduce over-refusals (17 %): try a larger model (`qwen2.5:7b`, or OpenAI via `.env`) and compare with `run_evaluation.bat`.
+- LLM-as-judge scoring next to the keyword check.
+- Hybrid search (BM25 + vectors) and a cross-encoder reranker to raise Hit@1.
+- More documents (module handbooks, FAQ pages) with per-programme filters.
+- Layout-aware PDF parsing for tables.
+- Compare chunk sizes and models in the evaluation (`--k`, `EMBED_MODEL`, `OLLAMA_MODEL`).
 
 ---
 
 ## Project structure
 ```
-German_RAG_assistant/
-├── data/
-│   ├── raw/                 # original PDFs (not committed)
-│   ├── processed/           # chunks.jsonl, chroma_db/ (not committed)
-│   └── sources.csv          # where each document came from
-├── notebooks/               # experiments and exploration
+german-rag-assistant/
+├── app.py                    # Streamlit chat UI
 ├── src/
-│   ├── config.py            # settings from .env (OpenAI or Ollama)
-│   ├── hello_llm.py         # Phase 0: LLM sanity check
-│   ├── download_docs.py     # Phase 1: fetch source PDFs
-│   ├── ingest.py            # Phase 2: load, clean, chunk
-│   ├── embeddings.py        # Phase 3: ONNX multilingual-e5 embedder
-│   └── vector_store.py      # Phase 3: embed + Chroma search
-├── tests/                   # pytest tests
-├── .env.example             # copy to .env and fill in
-├── requirements.txt
-├── run_phase3.bat           # build vector store + demo searches, logs to data/processed
-└── setup.bat                # one-click setup on Windows
-```
-
----
-
-## Setup (Windows)
-1. Install Python 3.10+ from python.org (tick "Add Python to PATH") and the
-   [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-2. Run `setup.bat`, or by hand:
-   ```
-   python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
-   copy .env.example .env
-   ```
-3. Edit `.env`:
-   - **OpenAI:** `LLM_PROVIDER=openai` plus your `OPENAI_API_KEY`.
-   - **Ollama (free, local):** install from ollama.com, run `ollama pull llama3.1`,
-     set `LLM_PROVIDER=ollama`.
-
-## Usage
-```
-python -m src.hello_llm                       # Phase 0: check the LLM connection
-python -m src.download_docs                   # Phase 1: download PDFs to data/raw
-python -m src.ingest --show 3                 # Phase 2: chunk + print 3 samples
-python -m src.vector_store build              # Phase 3: embed + store in Chroma
-python -m src.vector_store search "Wie oft darf ich eine Prüfung wiederholen?"
-python -m src.vector_store demo               # preset German + English questions
-pytest                                        # run all tests
+│   ├── config.py             # settings from .env (Ollama or OpenAI)
+│   ├── download_docs.py      # Phase 1: fetch PDFs
+│   ├── ingest.py             # Phase 2: clean + chunk with § and page
+│   ├── embeddings.py         # Phase 3: ONNX multilingual-e5 embedder
+│   ├── vector_store.py       # Phase 3: ChromaDB build + search
+│   ├── llm.py                # Phase 4: Ollama / OpenAI chat
+│   ├── rag.py                # Phase 4: retrieval + prompt + citations
+│   └── evaluate.py           # Phase 6: metrics + report
+├── eval/                     # questions.json (ground truth), results.md
+├── tests/                    # pytest: 29 tests, run on every push (GitHub Actions)
+├── data/                     # sources.csv (PDFs and index are not committed)
+├── Dockerfile, docker-compose.yml, docker/
+└── *.bat                     # one-click Windows scripts
 ```
 
 ## Tech stack
-Python · pypdf · ONNX Runtime (multilingual-e5) · ChromaDB ·
-OpenAI API or Ollama · LlamaIndex · Streamlit · pytest
+Python · pypdf · ONNX Runtime · multilingual-e5-base · ChromaDB · Ollama (qwen2.5:3b) /
+OpenAI · Streamlit · pytest · GitHub Actions · Docker
 
 ## Disclaimer
-This is a learning and portfolio project. Answers can be wrong. For binding
-information, always refer to the official regulations of Universität Trier.
+A learning and portfolio project, not an official service of Universität Trier.
+Answers can be wrong. For binding information, always check the official regulations.

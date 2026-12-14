@@ -1,0 +1,27 @@
+# Start everything:            docker compose up --build
+# Download the model (once):   docker compose exec ollama ollama pull qwen2.5:3b
+# Then open                    http://localhost:8501
+services:
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama_models:/root/.ollama
+
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      LLM_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      OLLAMA_MODEL: qwen2.5:3b
+    volumes:
+      - app_data:/app/data
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      - ollama
+
+volumes:
+  ollama_models:
+  app_data:
+  hf_cache:

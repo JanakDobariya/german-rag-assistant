@@ -31,3 +31,15 @@ def test_section_is_tracked_across_pages():
     assert chunks[0]["sections"] == ["§ 4"]
     next_chunks, _ = chunk_page("Fortsetzung ohne neue Überschrift.", section)
     assert next_chunks[0]["sections"] == ["§ 4"]
+
+
+def test_cross_references_are_not_sections():
+    text = "§ 13 Schriftliche Prüfungen\nText über Klausuren.\n§ 16 Abs. 2 gilt entsprechend.\nWeiter in § 13."
+    chunks, section = chunk_page(text, "")
+    assert chunks[0]["sections"] == ["§ 13"]
+    assert section == "§ 13"
+
+
+def test_heading_on_its_own_line():
+    chunks, section = chunk_page("§ 15\nMasterarbeit\nDie Masterarbeit ist eine Prüfungsleistung.", "")
+    assert section == "§ 15"

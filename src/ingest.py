@@ -25,7 +25,13 @@ CHUNKS_FILE = DATA_PROCESSED / "chunks.jsonl"
 CHUNK_SIZE_WORDS = 300
 CHUNK_OVERLAP_WORDS = 50
 
-SECTION_PATTERN = re.compile(r"^\s*(§\s*\d+[a-z]?)\s*(.*)$")
+# A real heading is "§ 15" alone on a line or "§ 15 Masterarbeit" (capitalised title).
+# Cross-references that happen to start a line - "§ 16 Abs. 2 gilt entsprechend",
+# "§ 24 Abs. 2 HochSchG" - must NOT be taken as a new section.
+SECTION_PATTERN = re.compile(
+    r"^\s*(§\s*\d+[a-z]?)"
+    r"(?:\s*$|\s+(?!(?:Abs|Satz|Nr|S|Halbsatz|HochSchG|BGB|VwVfG)\b)[A-ZÄÖÜ])"
+)
 
 
 # ---------- 1. Loading ----------

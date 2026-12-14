@@ -1,0 +1,8 @@
+.venv/
+.idea/
+.git/
+.env
+data/raw/
+data/processed/
+__pycache__/
+*.bat

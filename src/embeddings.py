@@ -20,6 +20,17 @@ MAX_TOKENS = 512
 BATCH_SIZE = 16
 
 
+def _cached_or_download(hf_hub_download, repo: str, onnx_file: str) -> tuple[str, str]:
+    """Use the local cache if the model is already there (works offline), else download."""
+    try:
+        return (
+            hf_hub_download(repo, "tokenizer.json", local_files_only=True),
+            hf_hub_download(repo, onnx_file, local_files_only=True),
+        )
+    except Exception:  # noqa: BLE001 - not cached yet
+        return hf_hub_download(repo, "tokenizer.json"), hf_hub_download(repo, onnx_file)
+
+
 class OnnxEmbedder:
     def __init__(self, sources=None):
         import onnxruntime as ort
@@ -29,9 +40,8 @@ class OnnxEmbedder:
         errors = []
         for repo, onnx_file in sources or ONNX_SOURCES:
             try:
-                print(f"Loading {repo} (first run downloads ~1 GB) ...")
-                tokenizer_path = hf_hub_download(repo, "tokenizer.json")
-                model_path = hf_hub_download(repo, onnx_file)
+                print(f"Loading embedding model {repo} ...", flush=True)
+                tokenizer_path, model_path = _cached_or_download(hf_hub_download, repo, onnx_file)
                 break
             except Exception as error:  # noqa: BLE001 - try the next source
                 errors.append(f"{repo}: {error}")

@@ -1,0 +1,390 @@
+{
+  "retrieval": {
+    "per_question": [
+      {
+        "id": "ma_thesis_time",
+        "rank": 1
+      },
+      {
+        "id": "ma_thesis_time_en",
+        "rank": 1
+      },
+      {
+        "id": "ba_thesis_time",
+        "rank": 1
+      },
+      {
+        "id": "ma_module_retake",
+        "rank": 2
+      },
+      {
+        "id": "ma_module_retake_en",
+        "rank": 1
+      },
+      {
+        "id": "ba_module_retake",
+        "rank": 1
+      },
+      {
+        "id": "ma_thesis_retake",
+        "rank": 3
+      },
+      {
+        "id": "ma_thesis_retake_deadline",
+        "rank": 1
+      },
+      {
+        "id": "ma_thesis_language",
+        "rank": 1
+      },
+      {
+        "id": "ma_thesis_language_en",
+        "rank": 1
+      },
+      {
+        "id": "ma_topic_return",
+        "rank": 2
+      },
+      {
+        "id": "ma_registration_deadline",
+        "rank": 3
+      },
+      {
+        "id": "ma_deregistration",
+        "rank": 3
+      },
+      {
+        "id": "ma_oral_duration",
+        "rank": 1
+      },
+      {
+        "id": "ma_illness",
+        "rank": 1
+      },
+      {
+        "id": "ma_cheating",
+        "rank": 1
+      },
+      {
+        "id": "ma_recognition",
+        "rank": 1
+      },
+      {
+        "id": "ma_recognition_en",
+        "rank": 1
+      },
+      {
+        "id": "ma_grade_scale",
+        "rank": 1
+      },
+      {
+        "id": "ma_overall_grade_en",
+        "rank": 2
+      },
+      {
+        "id": "ma_credits",
+        "rank": 1
+      },
+      {
+        "id": "ma_file_inspection",
+        "rank": 1
+      },
+      {
+        "id": "ma_committee_inf",
+        "rank": null
+      },
+      {
+        "id": "ma_diploma_supplement",
+        "rank": 2
+      }
+    ],
+    "by_k": {
+      "1": {
+        "hit_rate": 0.6666666666666666,
+        "mrr": 0.6666666666666666
+      },
+      "3": {
+        "hit_rate": 0.9583333333333334,
+        "mrr": 0.7916666666666666
+      },
+      "5": {
+        "hit_rate": 0.9583333333333334,
+        "mrr": 0.7916666666666666
+      },
+      "8": {
+        "hit_rate": 0.9583333333333334,
+        "mrr": 0.7916666666666666
+      }
+    }
+  },
+  "answers": [
+    {
+      "id": "ma_thesis_time",
+      "question": "Wie lange ist die Bearbeitungszeit der Masterarbeit?",
+      "answer": "Die Bearbeitungszeit der Masterarbeit beträgt unter Berücksichtigung der Arbeit für parallel laufende Module sechs Monate [1].",
+      "seconds": 12.6,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_thesis_time_en",
+      "question": "How much time do I have to write my master thesis?",
+      "answer": "You have a maximum of six months from the time you receive your thesis topic to complete and submit your master thesis. [1]",
+      "seconds": 86.0,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ba_thesis_time",
+      "question": "Wie viel Zeit habe ich für die Bachelorarbeit?",
+      "answer": "Der Zeitraum von der Ausgabe des Themas an die Kandidatin oder den Kandidaten bis zur Ablieferung der Bachelorarbeit beträgt unter Berücksichtigung der Arbeit für parallel laufende Module vier Monate [1].",
+      "seconds": 10.5,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_module_retake",
+      "question": "Wie oft darf ich eine nicht bestandene Modulprüfung im Master wiederholen?",
+      "answer": "Sie dürfen eine nicht bestandene Modulprüfung im Master nur einmal wiederholen. [2]",
+      "seconds": 82.6,
+      "answer_correct": false,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_module_retake_en",
+      "question": "How many times can I retake a failed module exam in the master?",
+      "answer": "I can find an answer to that in the available exam regulations [1]. According to § 17, Absatz 2 Satz 3 of the APO Master (2025), Modulprüfungen can be retaken up to twice in all parts where they are not passed or considered not passed.",
+      "seconds": 12.1,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ba_module_retake",
+      "question": "Wie oft kann man eine Modulprüfung im Bachelor wiederholen?",
+      "answer": "Eine Modulprüfung kann nach Maßgabe der Fachprüfungsordnung bis zu zweimal wiederholt werden. [1]",
+      "seconds": 95.5,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_thesis_retake",
+      "question": "Kann ich eine nicht bestandene Masterarbeit wiederholen?",
+      "answer": "Ja, eine nicht bestandene Masterarbeit kann wiederholt werden. Das ist nach § 15 Abs. 10 der Prüfungsordnung (APO Master (2025), § 15, p. 15) bestimmt. Eine Masterarbeit, die als nicht ausreichend (5,0) bewertet wurde, kann mit der Ausgabe eines neuen Themas einmal wiederholt werden. Die Wiederholung der Masterarbeit muss innerhalb von sechs Wochen nach Zustellung der Mitteilung über das Nichtbestehen der Masterarbeit von der Kandidatin oder dem Kandidaten angemeldet werden. [5]",
+      "seconds": 71.3,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": false,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_thesis_retake_deadline",
+      "question": "Bis wann muss ich die Wiederholung der Masterarbeit anmelden?",
+      "answer": "Dazu finde ich in den vorliegenden Prüfungsordnungen keine Antwort.",
+      "seconds": 73.1,
+      "answer_correct": false,
+      "cited": false,
+      "cited_relevant": false,
+      "wrongly_refused": true
+    },
+    {
+      "id": "ma_thesis_language",
+      "question": "Darf ich meine Masterarbeit auf Englisch schreiben?",
+      "answer": "Ja, Sie können Ihre Masterarbeit auf Englisch schreiben, wenn die Fachprüfungsordnungen dies vorsehen. [2]",
+      "seconds": 56.4,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_thesis_language_en",
+      "question": "Can I write my master thesis in English?",
+      "answer": "Yes, according to [2], the Masterprüfungsordnung (Master examination regulations) can vouch for the Masterarbeit (master thesis) to be written in a different language, including English, if specified in the Fachprüfungsordnung (special examination regulations) of the specific study program.",
+      "seconds": 86.2,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_topic_return",
+      "question": "Kann ich das Thema meiner Masterarbeit zurückgeben?",
+      "answer": "Dazu finde ich in den vorliegenden Prüfungsordnungen keine Antwort.",
+      "seconds": 90.6,
+      "answer_correct": false,
+      "cited": false,
+      "cited_relevant": false,
+      "wrongly_refused": true
+    },
+    {
+      "id": "ma_registration_deadline",
+      "question": "Bis wann muss ich mich zu einer Klausur anmelden?",
+      "answer": "Du musst dich bis zum 14. Tag vor der Prüfung um 24:00 Uhr anmelden. [4]",
+      "seconds": 7.2,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": false,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_deregistration",
+      "question": "Until when can I deregister from a written exam?",
+      "answer": "I can't find an answer to that in the available exam regulations.",
+      "seconds": 86.1,
+      "answer_correct": false,
+      "cited": false,
+      "cited_relevant": false,
+      "wrongly_refused": true
+    },
+    {
+      "id": "ma_oral_duration",
+      "question": "Wie lange dauert eine mündliche Prüfung?",
+      "answer": "Eine mündliche Prüfung dauert nach näherer Regelung in der Fachprüfungsordnung mindestens 15, höchstens 30 Minuten pro Kandidatin oder Kandidat [1].",
+      "seconds": 111.4,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_illness",
+      "question": "What do I need if I miss an exam because I am sick?",
+      "answer": "I need to provide an attested medical certificate showing the nature, duration, and impact of the illness on my ability to take the exam. I must present this certificate to the competent examination office without undue delay, starting from the day of the missed exam. If the illness affects me, I can also provide a certificate from a doctor or a medical officer appointed by the university. [1]",
+      "seconds": 96.7,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_cheating",
+      "question": "Was passiert, wenn ich bei einer Prüfung täusche?",
+      "answer": "Wenn eine Kandidatin oder ein Kandidat die Ergebnisse einer Prüfung durch Täuschung oder Benutzung nicht zugelassener Hilfsmittel beeinflusst, gilt die betreffende Prüfungsleistung als „nicht ausreichend“. [2]",
+      "seconds": 207.9,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_recognition",
+      "question": "Können Prüfungsleistungen von einer anderen Hochschule anerkannt werden?",
+      "answer": "Nein, Prüfungsleistungen von einer anderen Hochschule werden nicht automatisch anerkannt. [1] Es werden auf Antrag der oder des Studierenden Prüfungs- und Studienleistungen anerkannt, wenn keine wesentlichen Unterschiede hinsichtlich der erworbenen Kompetenzen bestehen.",
+      "seconds": 186.1,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_recognition_en",
+      "question": "Can credits from another university be recognized?",
+      "answer": "I can't find an answer to that in the available exam regulations.",
+      "seconds": 158.1,
+      "answer_correct": false,
+      "cited": false,
+      "cited_relevant": false,
+      "wrongly_refused": true
+    },
+    {
+      "id": "ma_grade_scale",
+      "question": "Ab welchem Durchschnitt ist eine Note 'sehr gut'?",
+      "answer": "Eine Note 'sehr gut' ist bei einem Durchschnitt bis 1,5 einschließlich. [1]",
+      "seconds": 139.9,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_overall_grade_en",
+      "question": "How is the overall grade of the master calculated?",
+      "answer": "The overall grade of the master is calculated from the arithmetic mean of the grades of the module exams, which are weighted with the module grades, and the weighted grade of the master's thesis or the master's graduation module. The Fachprüfungsordnungen can provide that not only notated modules are considered, but also other assessments related to the module, such as a master's thesis or a presentation of the work. [16]",
+      "seconds": 128.8,
+      "answer_correct": true,
+      "cited": false,
+      "cited_relevant": false,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_credits",
+      "question": "Wie viele Leistungspunkte brauche ich für den Masterabschluss?",
+      "answer": "Nach den Prüfungsordnungen muss ich insgesamt 60, 90 oder 120 Leistungspunkte nachweisen, abhängig vom Regelstudienzeitpunkt. [1]",
+      "seconds": 86.8,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_file_inspection",
+      "question": "Kann ich meine Prüfungsakten einsehen?",
+      "answer": "Ja, die Kandidatin oder der Kandidat kann sich über die Einsichtnahme in ihre oder seine Prüfungsakten informieren. Dies ist auf schriftlichen Antrag möglich und die Einsichtnahme ist auch bei noch nicht abgeschlossener Masterprüfung möglich [2]. Der Antrag muss innerhalb eines Jahres nach Mitteilung des Prüfungsergebnisses gestellt werden. Die Prüferin oder der Prüfer bestimmt den Ort und die Zeit der Einsichtnahme.",
+      "seconds": 92.2,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": false,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_committee_inf",
+      "question": "Wer sitzt im Prüfungsausschuss des Master Informatik?",
+      "answer": "Im Prüfungsausschuss des Masterstudiengangs Informatik sitzt der oder die Vorsitzende sowie deren oder dessen Stellvertreter. Diese Position muss von einem Hochschullehrer oder einer Hochschullehrerin sein [4].",
+      "seconds": 77.3,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": false,
+      "wrongly_refused": false
+    },
+    {
+      "id": "ma_diploma_supplement",
+      "question": "In welcher Sprache wird das Diploma Supplement ausgestellt?",
+      "answer": "Das Diploma Supplement wird in deutscher und englischer Sprache ausgestellt [2].",
+      "seconds": 61.5,
+      "answer_correct": true,
+      "cited": true,
+      "cited_relevant": true,
+      "wrongly_refused": false
+    },
+    {
+      "id": "na_mensa",
+      "question": "Wie viel kostet ein Essen in der Mensa?",
+      "answer": "Dazu finde ich in den vorliegenden Prüfungsordnungen keine Antwort.",
+      "seconds": 6.0,
+      "refusal_correct": true
+    },
+    {
+      "id": "na_semester_fee",
+      "question": "How high is the semester fee at Trier University?",
+      "answer": "I can't find an answer to that in the available exam regulations.",
+      "seconds": 107.5,
+      "refusal_correct": true
+    },
+    {
+      "id": "na_library",
+      "question": "Wann hat die Universitätsbibliothek am Sonntag geöffnet?",
+      "answer": "Dazu finde ich in den vorliegenden Prüfungsordnungen keine Antwort.",
+      "seconds": 88.7,
+      "refusal_correct": true
+    },
+    {
+      "id": "na_visa",
+      "question": "Do I need a visa to study in Germany?",
+      "answer": "I can't find an answer to that in the available exam regulations.",
+      "seconds": 67.9,
+      "refusal_correct": true
+    }
+  ]
+}
